@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SEÑAL · Adivina el vídeo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0e13;
+    --panel: #10161d;
+    --panel-2: #161d26;
+    --line: #232c37;
+    --text: #e7edf3;
+    --muted: #7c8a99;
+    --amber: #ffb020;
+    --cyan: #33e1d9;
+    --red: #ff5c5c;
+    --green: #4ee08a;
+    --radius: 4px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(1200px 600px at 50% -10%, #131b24 0%, var(--bg) 60%);
+    color:var(--text); font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh; padding:32px 18px 60px; display:flex; justify-content:center;
+  }
+  .wrap{ width:100%; max-width:860px; }
+
+  .set-header{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+  .set-logo{ font-family:'Space Mono',monospace; font-weight:700; letter-spacing:.14em; font-size:13px; color:var(--amber); }
+  .set-logo span{ color:var(--cyan); }
+  .chan-num{ font-family:'Space Mono',monospace; font-size:12px; color:var(--muted); border:1px solid var(--line); padding:4px 9px; border-radius:2px; max-width:60%; text-align:right; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .header-right{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  .icon-btn{ width:auto; background:var(--panel-2); border:1px solid var(--line); color:var(--text); border-radius:20px; padding:6px 12px; font-size:14px; line-height:1; }
+  .icon-btn:hover{ border-color:var(--cyan); }
+
+  .modal-overlay{ position:fixed; inset:0; background:rgba(0,0,0,.65); display:none; align-items:center; justify-content:center; z-index:100; padding:20px; }
+  .modal-overlay.open{ display:flex; }
+  .modal-box{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:24px; max-width:420px; width:100%; max-height:82vh; overflow-y:auto; position:relative; box-shadow:0 30px 60px -20px rgba(0,0,0,.8); }
+  .modal-close{ position:absolute; top:10px; right:10px; background:transparent; border:none; color:var(--muted); font-size:15px; padding:6px 10px; }
+  .modal-close:hover{ color:var(--text); }
+  .modal-title{ font-family:'Space Mono',monospace; font-size:15px; margin:0 0 18px; color:var(--text); padding-right:20px; }
+
+  .monitor{ background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:26px 24px 24px; position:relative; overflow:hidden; box-shadow: 0 30px 60px -30px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.02); }
+  .monitor::before{ content:""; position:absolute; inset:0; pointer-events:none; background: repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0px, rgba(255,255,255,.018) 1px, transparent 2px, transparent 3px); mix-blend-mode:overlay; }
+
+  h1{ font-family:'Space Mono',monospace; font-size:22px; margin:0 0 4px; letter-spacing:.01em; }
+  p.lead{ color:var(--muted); font-size:14px; margin:0 0 22px; line-height:1.5; }
+
+  label{ display:block; font-size:12px; color:var(--muted); margin-bottom:6px; letter-spacing:.03em; text-transform:uppercase; }
+  input[type=text], input[type=password], select{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:11px 12px; border-radius:var(--radius); font-size:14px; font-family:'Inter'; outline:none; transition:border-color .15s;
+  }
+  select{ appearance:none; -webkit-appearance:none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0L5 6L10 0Z' fill='%237c8a99'/></svg>");
+    background-repeat:no-repeat; background-position:right 14px center; padding-right:32px;
+  }
+  input:focus, select:focus{ border-color:var(--cyan); }
+  input[type=range]{ width:100%; accent-color:var(--amber); background:none; padding:0; }
+  .field{ margin-bottom:16px; }
+  .hint{ font-size:11.5px; color:var(--muted); margin-top:6px; line-height:1.5; }
+  .hint a{ color:var(--cyan); }
+  .hint code{ background:var(--panel-2); padding:1px 5px; border-radius:3px; }
+
+  .row{ display:flex; gap:12px; flex-wrap:wrap; }
+  .row > .field{ flex:1; min-width:200px; margin-bottom:16px; }
+
+  button{ font-family:'Inter'; font-weight:700; font-size:13.5px; letter-spacing:.03em; border-radius:var(--radius); border:1px solid transparent; cursor:pointer; padding:12px 20px; transition:transform .08s, opacity .15s, background .15s; }
+  button:active{ transform:scale(.98); }
+  button:disabled{ opacity:.45; cursor:not-allowed; }
+  .btn-primary{ background:var(--amber); color:#1a1200; margin-top:6px;}
+  .btn-primary:hover:not(:disabled){ background:#ffc250; }
+  .btn-ghost{ background:transparent; border-color:var(--line); color:var(--text); }
+  .btn-ghost:hover:not(:disabled){ border-color:var(--cyan); color:var(--cyan); }
+
+  .status{ font-size:12.5px; color:var(--muted); margin-top:14px; min-height:16px; }
+  .status.err{ color:var(--red); }
+  .status.ok{ color:var(--green); }
+
+  .topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px; }
+  .score{ font-family:'Space Mono',monospace; font-size:13px; color:var(--muted); display:flex; gap:14px; flex-wrap:wrap; }
+  .score b{ color:var(--text); }
+  .onair{ font-family:'Space Mono',monospace; font-size:11px; letter-spacing:.1em; background:var(--red); color:#2a0000; padding:4px 8px; border-radius:2px; }
+
+  .stage{ background:#000; border-radius:6px; overflow:hidden; position:relative; aspect-ratio:16/9; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); }
+  .stage.auto-size{ aspect-ratio:auto; }
+  .stage .placeholder{ color:var(--muted); font-size:13px; text-align:center; padding:20px; }
+
+  .stage-caption{ display:none; font-size:13px; color:var(--muted); margin-top:10px; text-align:center; padding:0 6px; line-height:1.5; }
+
+  .title-stage{ padding:28px 32px; text-align:center; width:100%; font-family:'Space Mono',monospace; font-size:clamp(15px,3.2vw,24px); line-height:1.5; color:var(--text); }
+  .title-stage .eyebrow{ display:block; font-size:11px; letter-spacing:.14em; color:var(--amber); margin-bottom:14px; text-transform:uppercase; }
+
+  .options{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px; }
+  @media (max-width:520px){ .options{ grid-template-columns:1fr; } }
+
+  .opt{ background:var(--panel-2); border:1px solid var(--line); color:var(--text); text-align:left; font-weight:500; font-size:13.5px; line-height:1.35; padding:14px 14px; border-radius:var(--radius); }
+  .opt:hover:not(:disabled){ border-color:var(--cyan); }
+  .opt.correct{ border-color:var(--green); background:rgba(78,224,138,.1); color:var(--green); }
+  .opt.wrong{ border-color:var(--red); background:rgba(255,92,92,.1); color:var(--red); }
+
+  .opt-thumb{ padding:0; overflow:hidden; text-align:center; aspect-ratio:16/9; position:relative; }
+  .opt-thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .opt-thumb.correct{ box-shadow:inset 0 0 0 3px var(--green); }
+  .opt-thumb.wrong{ box-shadow:inset 0 0 0 3px var(--red); }
+
+  .opt-card{ padding:0; display:flex; flex-direction:column; text-align:left; overflow:hidden; position:relative; }
+  .opt-card img{ width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+  .opt-card-title{ padding:9px 11px 4px; font-size:12.5px; line-height:1.3; }
+  .opt-card-views, .opt-card-date{ padding:0 11px 9px; font-size:11px; color:var(--muted); }
+  .opt-card.correct{ border-color:var(--green); }
+  .opt-card.wrong{ border-color:var(--red); }
+  .opt-card.picked{ border-color:var(--cyan); }
+  .order-badge{ position:absolute; top:8px; left:8px; width:22px; height:22px; border-radius:50%; background:var(--amber); color:#1a1200; font-family:'Space Mono',monospace; font-weight:700; font-size:12px; align-items:center; justify-content:center; z-index:2; display:none; }
+
+  .footer-actions{ display:flex; justify-content:space-between; align-items:center; margin-top:18px; flex-wrap:wrap; gap:10px; }
+
+  .thumb-crop-wrap{ width:100%; height:100%; overflow:hidden; }
+  .thumb-crop{ width:220%; height:220%; background-size:cover; background-position:center; }
+  .thumb-full{ width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#000; }
+  .thumb-full img{ width:100%; height:100%; object-fit:contain; }
+
+  #extraControls{ margin-top:12px; }
+
+  .foot-note{ font-size:11px; color:var(--muted); margin-top:16px; text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="set-header">
+    <div class="set-logo">SEÑAL<span>·</span>TV</div>
+    <div class="header-right">
+      <button type="button" id="statsToggleBtn" class="icon-btn" title="Estadísticas">📊</button>
+      <button type="button" id="settingsToggleBtn" class="icon-btn" title="Configuración">⚙️</button>
+      <div class="chan-num" id="chanNum">CH --</div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="settingsCloseBtn">✕</button>
+      <h3 class="modal-title" id="settingsModalTitle">⚙️ Configuración</h3>
+      <div class="field">
+        <label for="langSelect" id="settingsLangLabel">Idioma</label>
+        <select id="langSelect">
+          <option value="es">🇪🇸 Español</option>
+          <option value="ca">Català</option>
+          <option value="gl">Galego</option>
+          <option value="eu">Euskara</option>
+          <option value="en">🇬🇧 English</option>
+          <option value="fr">🇫🇷 Français</option>
+          <option value="de">🇩🇪 Deutsch</option>
+          <option value="it">🇮🇹 Italiano</option>
+          <option value="pt">🇵🇹 Português</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="volumeRange" id="volumeLabel">Volumen de los efectos de sonido</label>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <span id="volumeIcon" style="font-size:16px;">🔊</span>
+          <input type="range" id="volumeRange" min="0" max="100" value="70" style="flex:1;">
+          <span id="volumeValue" style="font-family:'Space Mono',monospace; font-size:12px; color:var(--muted); width:36px; text-align:right;">70%</span>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:0;">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer; text-transform:none; font-size:13px; color:var(--text); font-weight:500;">
+          <input type="checkbox" id="rememberKeyToggle" style="width:auto;">
+          <span id="rememberKeyLabel">Recordar mi clave de la API en este navegador</span>
+        </label>
+        <div class="hint" id="rememberKeyHint">Se guarda solo en este dispositivo; nunca se envía a ningún sitio salvo a la propia API de YouTube.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="statsModal">
+    <div class="modal-box">
+      <button type="button" class="modal-close" id="statsCloseBtn">✕</button>
+      <h3 class="modal-title" id="statsModalTitle">📊 Tus estadísticas</h3>
+      <div id="statsBody" style="font-size:13px; color:var(--muted); line-height:1.8;"></div>
+      <button class="btn-ghost" id="statsResetBtn" style="margin-top:14px;">Reiniciar estadísticas</button>
+    </div>
+  </div>
+
+  <div class="monitor">
+
+    <!-- ============ PANTALLA DE CONFIGURACIÓN ============ -->
+    <div id="setupScreen">
+      <h1 id="pageTitle">Adivina el vídeo</h1>
+      <p class="lead" id="pageLead">Elige uno o varios canales de YouTube y un modo de juego.</p>
+
+      <div class="field">
+        <label for="apiKey" id="apiKeyLabelText">Clave de la API de YouTube (YouTube Data API v3)</label>
+        <input type="password" id="apiKey" placeholder="AIza...">
+        <div class="hint" id="apiKeyHint">Se crea gratis en <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> (activa "YouTube Data API v3" y genera una clave). No se guarda en ningún sitio.</div>
+      </div>
+
+      <div class="field">
+        <label for="channel" id="channelLabelText">Canal o canales</label>
+        <input type="text" id="channel" placeholder="@canal1, @canal2, @canal3 (déjalo en blanco para uno al azar)">
+        <div class="hint" id="channelHint">Solo se admite el @usuario del canal, separando varios con comas: <code>@midudev, @elrubiusOMG</code>. Si lo dejas en blanco, se elegirá un canal popular al azar.</div>
+      </div>
+
+      <div class="field">
+        <label for="modeSelect" id="modeSelectLabelText">Modo de juego</label>
+        <select id="modeSelect">
+          <option value="thumb">🖼 Miniatura → título</option>
+          <option value="titleThumb">🔤 Título → miniatura</option>
+          <option value="views">👀 ¿Cuál tiene más visitas?</option>
+          <option value="chronological">📅 Orden cronológico</option>
+          <option value="channel">📡 ¿De qué canal es?</option>
+          <option value="duration">⏱ Duración del vídeo</option>
+        </select>
+        <div class="hint" id="channelModeHint" style="display:none;">Este modo necesita al menos 2 canales cargados (o déjalo en blanco para que se elijan varios al azar).</div>
+      </div>
+
+      <div class="row">
+        <div class="field" id="cropField">
+          <label for="cropMode" id="cropLabelText">Cómo mostrar la miniatura</label>
+          <select id="cropMode">
+            <option value="crop">Recortada</option>
+            <option value="full">Completa</option>
+          </select>
+        </div>
+        <div class="field" id="filterField">
+          <label for="filterMode" id="filterLabelText">Efecto sobre la miniatura</label>
+          <select id="filterMode">
+            <option value="normal">Normal</option>
+            <option value="pixel">Pixelada</option>
+            <option value="gray">En gris</option>
+          </select>
+        </div>
+        <div class="field" id="titleStyleField" style="display:none;">
+          <label for="titleStyle" id="titleStyleLabelText">Cómo mostrar el título</label>
+          <select id="titleStyle">
+            <option value="full">Completo</option>
+            <option value="truncated">Recortado</option>
+          </select>
+        </div>
+      </div>
+
+      <button class="btn-primary" id="loadBtn" style="width:100%;">Cargar canal y empezar</button>
+      <div class="status" id="setupStatus"></div>
+    </div>
+
+    <!-- ============ PANTALLA DE JUEGO ============ -->
+    <div id="gameScreen" style="display:none;">
+      <div class="topbar">
+        <div class="score">
+          <span><span id="lblRound">Ronda</span> <b id="roundNum">1</b></span>
+          <span><span id="lblHits">Aciertos</span> <b id="hits">0</b>/<b id="totalR">0</b></span>
+          <span><span id="lblStreak">Racha</span> <b id="streak">0</b></span>
+        </div>
+        <div class="onair" id="modeLabel">MINIATURA</div>
+      </div>
+
+      <div class="stage" id="stage"><div class="placeholder">Cargando…</div></div>
+      <div class="stage-caption" id="stageCaption"></div>
+
+      <div class="options" id="options"></div>
+      <div id="extraControls"></div>
+
+      <div class="footer-actions">
+        <button class="btn-ghost" id="changeChannelBtn">← Cambiar canal</button>
+        <button class="btn-primary" id="nextBtn" style="display:none; margin-top:0;">Siguiente ronda →</button>
+      </div>
+      <div class="status" id="gameStatus"></div>
+    </div>
+
+  </div>
+
+  <div class="foot-note" id="footNote">Los datos de vídeos y miniaturas provienen de la API pública de YouTube. Este juego no está afiliado a YouTube ni a Google.</div>
+</div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+
+  // ================= i18n =================
+  const I18N = {
+    es: {
+      appTitle:"Adivina el vídeo", lead:"Elige uno o varios canales de YouTube y un modo de juego.",
+      apiKeyLabel:"Clave de la API de YouTube (YouTube Data API v3)", apiKeyHintPre:"Se crea gratis en", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(activa "YouTube Data API v3" y genera una clave).',
+      channelLabel:"Canal o canales", channelPlaceholder:"@canal1, @canal2, @canal3 (déjalo en blanco para uno al azar)",
+      channelHintPre:"Solo se admite el @usuario del canal, separando varios con comas:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Si lo dejas en blanco, se elegirá un canal popular al azar.",
+      modeSelectLabel:"Modo de juego", modeThumb:"🖼 Miniatura → título", modeTitleThumb:"🔤 Título → miniatura", modeViews:"👀 ¿Cuál tiene más visitas?", modeChronological:"📅 Orden cronológico", modeChannel:"📡 ¿De qué canal es?", modeDuration:"⏱ Duración del vídeo",
+      channelModeHint:"Este modo necesita al menos 2 canales cargados (o déjalo en blanco para que se elijan varios al azar).",
+      cropLabel:"Cómo mostrar la miniatura", cropCrop:"Recortada", cropFull:"Completa",
+      filterLabel:"Efecto sobre la miniatura", filterNormal:"Normal", filterPixel:"Pixelada", filterGray:"En gris",
+      titleStyleLabel:"Cómo mostrar el título", titleStyleFull:"Completo", titleStyleTruncated:"Recortado",
+      loadBtn:"Cargar canal y empezar",
+      footNote:"Los datos de vídeos y miniaturas provienen de la API pública de YouTube. Este juego no está afiliado a YouTube ni a Google.",
+      roundLabel:"Ronda", hitsLabel:"Aciertos", streakLabel:"Racha",
+      changeChannelBtn:"← Cambiar canal", nextBtn:"Siguiente ronda →", loading:"Cargando…",
+      randomPrefix:"Elegido al azar: ", loadingChannelsPrefix:"Cargando ", readyStatus:"Listo: {channels} ({count} vídeos en total).",
+      errNoApiKey:"Introduce tu clave de la API de YouTube.", errNoChannel:"Introduce al menos un canal (@usuario).",
+      errChannelModeTwo:'El modo "¿De qué canal es?" necesita al menos 2 canales distintos. Añade más separados por comas, o deja el campo en blanco.',
+      errChannelNotFound:'No se ha encontrado el canal "{handle}".', errChannelNotFound2:"Canal no encontrado: {handle}",
+      errNotEnough:"Los canales indicados no tienen vídeos suficientes (mínimo 4 en total).", errGeneric:"Ha ocurrido un error.",
+      stageChallenge:"Reto", stageThisIsTitle:"Este es el título",
+      correctMsg:"✔ Correcto.", wrongPrefix:"✘ Fallaste. Era: ", wrongGeneric:"✘ Fallaste.", correctThumbLabel:"la miniatura correcta",
+      viewsInstruction:"¿Cuál de estos dos vídeos tiene más visitas?", viewsSuffix:" visitas", consultingViews:"Consultando visitas…",
+      chronoInstruction:"Ordena estos vídeos del más antiguo al más reciente. Pulsa en el orden que creas correcto.",
+      resetOrderBtn:"Reiniciar orden", correctOrderMsg:"✔ Orden correcto.", wrongOrderMsg:"✘ El orden no era correcto (mira las fechas reales).", realPrefix:"Real: ",
+      badgeThumb:"MINIATURA → TÍTULO", badgeTitleThumb:"TÍTULO → MINIATURA", badgeViews:"MÁS VISITAS", badgeChronological:"ORDEN CRONOLÓGICO", badgeChannel:"¿QUÉ CANAL?", badgeDuration:"DURACIÓN",
+      statsTitle:"📊 Tus estadísticas", statsRoundsLabel:"Rondas jugadas", statsAccuracyLabel:"Acierto global", statsBestStreakLabel:"Mejor racha", statsResetBtn:"Reiniciar estadísticas", statsEmpty:"Aún no has jugado ninguna ronda.", statsResetConfirm:"¿Seguro que quieres borrar tus estadísticas guardadas?",
+      settingsModalTitle:"⚙️ Configuración", settingsLangLabel:"Idioma",
+      rememberKeyLabel:"Recordar mi clave de la API en este navegador",
+      rememberKeyHint:"Se guarda solo en este dispositivo; nunca se envía a ningún sitio salvo a la propia API de YouTube.",
+      statsBtnTitle:"Estadísticas", settingsBtnTitle:"Configuración",
+      volumeLabel:"Volumen de los efectos de sonido",
+    },
+    en: {
+      appTitle:"Guess the video", lead:"Pick one or more YouTube channels and a game mode.",
+      apiKeyLabel:"YouTube API key (YouTube Data API v3)", apiKeyHintPre:"Create one for free at", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(enable "YouTube Data API v3" and generate a key).',
+      channelLabel:"Channel or channels", channelPlaceholder:"@channel1, @channel2, @channel3 (leave blank for a random one)",
+      channelHintPre:"Only the channel's @handle is accepted, separate several with commas:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"If you leave it blank, a popular channel will be chosen at random.",
+      modeSelectLabel:"Game mode", modeThumb:"🖼 Thumbnail → title", modeTitleThumb:"🔤 Title → thumbnail", modeViews:"👀 Which has more views?", modeChronological:"📅 Chronological order", modeChannel:"📡 Which channel is it?", modeDuration:"⏱ Video duration",
+      channelModeHint:"This mode needs at least 2 loaded channels (or leave it blank so several are picked at random).",
+      cropLabel:"How to show the thumbnail", cropCrop:"Cropped", cropFull:"Full",
+      filterLabel:"Thumbnail effect", filterNormal:"Normal", filterPixel:"Pixelated", filterGray:"Grayscale",
+      titleStyleLabel:"How to show the title", titleStyleFull:"Full", titleStyleTruncated:"Truncated",
+      loadBtn:"Load channel and start",
+      footNote:"Video and thumbnail data comes from the public YouTube API. This game is not affiliated with YouTube or Google.",
+      roundLabel:"Round", hitsLabel:"Hits", streakLabel:"Streak",
+      changeChannelBtn:"← Change channel", nextBtn:"Next round →", loading:"Loading…",
+      randomPrefix:"Randomly picked: ", loadingChannelsPrefix:"Loading ", readyStatus:"Ready: {channels} ({count} videos in total).",
+      errNoApiKey:"Enter your YouTube API key.", errNoChannel:"Enter at least one channel (@handle).",
+      errChannelModeTwo:'The "Which channel is it?" mode needs at least 2 different channels. Add more separated by commas, or leave the field blank.',
+      errChannelNotFound:'Channel "{handle}" was not found.', errChannelNotFound2:"Channel not found: {handle}",
+      errNotEnough:"The given channels don't have enough videos (minimum 4 in total).", errGeneric:"An error occurred.",
+      stageChallenge:"Challenge", stageThisIsTitle:"This is the title",
+      correctMsg:"✔ Correct.", wrongPrefix:"✘ Wrong. It was: ", wrongGeneric:"✘ Wrong.", correctThumbLabel:"the correct thumbnail",
+      viewsInstruction:"Which of these two videos has more views?", viewsSuffix:" views", consultingViews:"Checking views…",
+      chronoInstruction:"Sort these videos from oldest to newest. Click them in the order you think is right.",
+      resetOrderBtn:"Reset order", correctOrderMsg:"✔ Correct order.", wrongOrderMsg:"✘ The order wasn't right (see the real dates).", realPrefix:"Actual: ",
+      badgeThumb:"THUMBNAIL → TITLE", badgeTitleThumb:"TITLE → THUMBNAIL", badgeViews:"MOST VIEWS", badgeChronological:"CHRONOLOGICAL ORDER", badgeChannel:"WHICH CHANNEL?", badgeDuration:"DURATION",
+      statsTitle:"📊 Your stats", statsRoundsLabel:"Rounds played", statsAccuracyLabel:"Overall accuracy", statsBestStreakLabel:"Best streak", statsResetBtn:"Reset stats", statsEmpty:"You haven't played any rounds yet.", statsResetConfirm:"Are you sure you want to delete your saved stats?",
+      settingsModalTitle:"⚙️ Settings", settingsLangLabel:"Language",
+      rememberKeyLabel:"Remember my API key on this browser",
+      rememberKeyHint:"It's saved only on this device; it's never sent anywhere except YouTube's own API.",
+      statsBtnTitle:"Stats", settingsBtnTitle:"Settings",
+      volumeLabel:"Sound effects volume",
+    },
+    ca: {
+      appTitle:"Endevina el vídeo", lead:"Tria un o diversos canals de YouTube i un mode de joc.",
+      apiKeyLabel:"Clau de l'API de YouTube (YouTube Data API v3)", apiKeyHintPre:"Es crea gratis a", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(activa "YouTube Data API v3" i genera una clau).',
+      channelLabel:"Canal o canals", channelPlaceholder:"@canal1, @canal2, @canal3 (deixa-ho en blanc per a un a l'atzar)",
+      channelHintPre:"Només s'admet l'@usuari del canal, separant-ne diversos amb comes:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Si ho deixes en blanc, es triarà un canal popular a l'atzar.",
+      modeSelectLabel:"Mode de joc", modeThumb:"🖼 Miniatura → títol", modeTitleThumb:"🔤 Títol → miniatura", modeViews:"👀 Quin té més visualitzacions?", modeChronological:"📅 Ordre cronològic", modeChannel:"📡 De quin canal és?", modeDuration:"⏱ Durada del vídeo",
+      channelModeHint:"Aquest mode necessita com a mínim 2 canals carregats (o deixa-ho en blanc perquè se'n triïn diversos a l'atzar).",
+      cropLabel:"Com mostrar la miniatura", cropCrop:"Retallada", cropFull:"Completa",
+      filterLabel:"Efecte sobre la miniatura", filterNormal:"Normal", filterPixel:"Pixelada", filterGray:"En gris",
+      titleStyleLabel:"Com mostrar el títol", titleStyleFull:"Complet", titleStyleTruncated:"Retallat",
+      loadBtn:"Carregar canal i començar",
+      footNote:"Les dades de vídeos i miniatures provenen de l'API pública de YouTube. Aquest joc no està afiliat a YouTube ni a Google.",
+      roundLabel:"Ronda", hitsLabel:"Encerts", streakLabel:"Ratxa",
+      changeChannelBtn:"← Canviar de canal", nextBtn:"Ronda següent →", loading:"Carregant…",
+      randomPrefix:"Triat a l'atzar: ", loadingChannelsPrefix:"Carregant ", readyStatus:"Llest: {channels} ({count} vídeos en total).",
+      errNoApiKey:"Introdueix la teva clau de l'API de YouTube.", errNoChannel:"Introdueix com a mínim un canal (@usuari).",
+      errChannelModeTwo:'El mode "De quin canal és?" necessita com a mínim 2 canals diferents. Afegeix-ne més separats per comes, o deixa el camp en blanc.',
+      errChannelNotFound:'No s\'ha trobat el canal "{handle}".', errChannelNotFound2:"Canal no trobat: {handle}",
+      errNotEnough:"Els canals indicats no tenen prou vídeos (mínim 4 en total).", errGeneric:"S'ha produït un error.",
+      stageChallenge:"Repte", stageThisIsTitle:"Aquest és el títol",
+      correctMsg:"✔ Correcte.", wrongPrefix:"✘ Has fallat. Era: ", wrongGeneric:"✘ Has fallat.", correctThumbLabel:"la miniatura correcta",
+      viewsInstruction:"Quin d'aquests dos vídeos té més visualitzacions?", viewsSuffix:" visualitzacions", consultingViews:"Consultant visualitzacions…",
+      chronoInstruction:"Ordena aquests vídeos del més antic al més recent. Fes clic en l'ordre que creguis correcte.",
+      resetOrderBtn:"Reiniciar ordre", correctOrderMsg:"✔ Ordre correcte.", wrongOrderMsg:"✘ L'ordre no era correcte (mira les dates reals).", realPrefix:"Real: ",
+      badgeThumb:"MINIATURA → TÍTOL", badgeTitleThumb:"TÍTOL → MINIATURA", badgeViews:"MÉS VISUALITZACIONS", badgeChronological:"ORDRE CRONOLÒGIC", badgeChannel:"QUIN CANAL?", badgeDuration:"DURADA",
+      statsTitle:"📊 Les teves estadístiques", statsRoundsLabel:"Rondes jugades", statsAccuracyLabel:"Encert global", statsBestStreakLabel:"Millor ratxa", statsResetBtn:"Reiniciar estadístiques", statsEmpty:"Encara no has jugat cap ronda.", statsResetConfirm:"Segur que vols esborrar les estadístiques desades?",
+      settingsModalTitle:"⚙️ Configuració", settingsLangLabel:"Idioma",
+      rememberKeyLabel:"Recorda la meva clau de l'API en aquest navegador",
+      rememberKeyHint:"Es desa només en aquest dispositiu; mai s'envia enlloc excepte a la pròpia API de YouTube.",
+      statsBtnTitle:"Estadístiques", settingsBtnTitle:"Configuració",
+      volumeLabel:"Volum dels efectes de so",
+    },
+    gl: {
+      appTitle:"Adiviña o vídeo", lead:"Escolle unha ou varias canles de YouTube e un modo de xogo.",
+      apiKeyLabel:"Clave da API de YouTube (YouTube Data API v3)", apiKeyHintPre:"Créase de balde en", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(activa "YouTube Data API v3" e xera unha clave).',
+      channelLabel:"Canle ou canles", channelPlaceholder:"@canle1, @canle2, @canle3 (déixao en branco para unha ao chou)",
+      channelHintPre:"Só se admite o @usuario da canle, separando varias con comas:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Se o deixas en branco, escollerase unha canle popular ao chou.",
+      modeSelectLabel:"Modo de xogo", modeThumb:"🖼 Miniatura → título", modeTitleThumb:"🔤 Título → miniatura", modeViews:"👀 Cal ten máis visualizacións?", modeChronological:"📅 Orde cronolóxica", modeChannel:"📡 De que canle é?", modeDuration:"⏱ Duración do vídeo",
+      channelModeHint:"Este modo precisa polo menos 2 canles cargadas (ou déixao en branco para que se escollan varias ao chou).",
+      cropLabel:"Como amosar a miniatura", cropCrop:"Recortada", cropFull:"Completa",
+      filterLabel:"Efecto sobre a miniatura", filterNormal:"Normal", filterPixel:"Pixelada", filterGray:"En gris",
+      titleStyleLabel:"Como amosar o título", titleStyleFull:"Completo", titleStyleTruncated:"Recortado",
+      loadBtn:"Cargar canle e empezar",
+      footNote:"Os datos de vídeos e miniaturas proveñen da API pública de YouTube. Este xogo non está afiliado a YouTube nin a Google.",
+      roundLabel:"Rolda", hitsLabel:"Acertos", streakLabel:"Racha",
+      changeChannelBtn:"← Cambiar de canle", nextBtn:"Seguinte rolda →", loading:"Cargando…",
+      randomPrefix:"Escollido ao chou: ", loadingChannelsPrefix:"Cargando ", readyStatus:"Listo: {channels} ({count} vídeos en total).",
+      errNoApiKey:"Introduce a túa clave da API de YouTube.", errNoChannel:"Introduce polo menos unha canle (@usuario).",
+      errChannelModeTwo:'O modo "De que canle é?" precisa polo menos 2 canles distintas. Engade máis separadas por comas, ou deixa o campo en branco.',
+      errChannelNotFound:'Non se atopou a canle "{handle}".', errChannelNotFound2:"Canle non atopada: {handle}",
+      errNotEnough:"As canles indicadas non teñen vídeos abondo (mínimo 4 en total).", errGeneric:"Produciuse un erro.",
+      stageChallenge:"Reto", stageThisIsTitle:"Este é o título",
+      correctMsg:"✔ Correcto.", wrongPrefix:"✘ Fallaches. Era: ", wrongGeneric:"✘ Fallaches.", correctThumbLabel:"a miniatura correcta",
+      viewsInstruction:"Cal destes dous vídeos ten máis visualizacións?", viewsSuffix:" visualizacións", consultingViews:"Consultando visualizacións…",
+      chronoInstruction:"Ordena estes vídeos do máis antigo ao máis recente. Preme na orde que penses que é correcta.",
+      resetOrderBtn:"Reiniciar orde", correctOrderMsg:"✔ Orde correcta.", wrongOrderMsg:"✘ A orde non era correcta (mira as datas reais).", realPrefix:"Real: ",
+      badgeThumb:"MINIATURA → TÍTULO", badgeTitleThumb:"TÍTULO → MINIATURA", badgeViews:"MÁIS VISUALIZACIÓNS", badgeChronological:"ORDE CRONOLÓXICA", badgeChannel:"QUE CANLE?", badgeDuration:"DURACIÓN",
+      statsTitle:"📊 As túas estatísticas", statsRoundsLabel:"Roldas xogadas", statsAccuracyLabel:"Acerto global", statsBestStreakLabel:"Mellor racha", statsResetBtn:"Reiniciar estatísticas", statsEmpty:"Aínda non xogaches ningunha rolda.", statsResetConfirm:"Seguro que queres borrar as túas estatísticas gardadas?",
+      settingsModalTitle:"⚙️ Configuración", settingsLangLabel:"Idioma",
+      rememberKeyLabel:"Lembrar a miña clave da API neste navegador",
+      rememberKeyHint:"Gárdase só neste dispositivo; nunca se envía a ningures agás á propia API de YouTube.",
+      statsBtnTitle:"Estatísticas", settingsBtnTitle:"Configuración",
+      volumeLabel:"Volume dos efectos de son",
+    },
+    eu: {
+      appTitle:"Asmatu bideoa", lead:"Aukeratu YouTube kanal bat edo gehiago eta joko modu bat.",
+      apiKeyLabel:"YouTube APIaren gakoa (YouTube Data API v3)", apiKeyHintPre:"Doan sortzen da hemen:", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(gaitu "YouTube Data API v3" eta sortu gako bat).',
+      channelLabel:"Kanala edo kanalak", channelPlaceholder:"@kanala1, @kanala2, @kanala3 (hutsik utzi ausazko baterako)",
+      channelHintPre:"Kanalaren @erabiltzailea bakarrik onartzen da, batzuk komaz bereizita:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Hutsik uzten baduzu, kanal ezagun bat ausaz aukeratuko da.",
+      modeSelectLabel:"Joko modua", modeThumb:"🖼 Miniatura → izenburua", modeTitleThumb:"🔤 Izenburua → miniatura", modeViews:"👀 Zeinek ditu ikustaldi gehiago?", modeChronological:"📅 Ordena kronologikoa", modeChannel:"📡 Zein kanaletakoa da?", modeDuration:"⏱ Bideoaren iraupena",
+      channelModeHint:"Modu honek gutxienez 2 kanal kargatuta behar ditu (edo hutsik utzi hainbat ausaz aukera daitezen).",
+      cropLabel:"Miniatura nola erakutsi", cropCrop:"Moztuta", cropFull:"Osorik",
+      filterLabel:"Miniaturaren efektua", filterNormal:"Normala", filterPixel:"Pixelatua", filterGray:"Grisean",
+      titleStyleLabel:"Izenburua nola erakutsi", titleStyleFull:"Osorik", titleStyleTruncated:"Moztuta",
+      loadBtn:"Kanala kargatu eta hasi",
+      footNote:"Bideo eta miniaturen datuak YouTuberen API publikotik datoz. Joko hau ez dago YouTuberekin edo Googlerekin lotuta.",
+      roundLabel:"Txanda", hitsLabel:"Asmatuak", streakLabel:"Segida",
+      changeChannelBtn:"← Kanala aldatu", nextBtn:"Hurrengo txanda →", loading:"Kargatzen…",
+      randomPrefix:"Ausaz aukeratua: ", loadingChannelsPrefix:"Kargatzen ", readyStatus:"Prest: {channels} ({count} bideo guztira).",
+      errNoApiKey:"Idatzi zure YouTube APIaren gakoa.", errNoChannel:"Idatzi gutxienez kanal bat (@erabiltzailea).",
+      errChannelModeTwo:'"Zein kanaletakoa da?" moduak gutxienez 2 kanal ezberdin behar ditu. Gehitu gehiago komaz bereizita, edo utzi eremua hutsik.',
+      errChannelNotFound:'Ez da aurkitu "{handle}" kanala.', errChannelNotFound2:"Kanala ez da aurkitu: {handle}",
+      errNotEnough:"Adierazitako kanalek ez dute nahikoa bideo (gutxienez 4 guztira).", errGeneric:"Errore bat gertatu da.",
+      stageChallenge:"Erronka", stageThisIsTitle:"Hau da izenburua",
+      correctMsg:"✔ Zuzena.", wrongPrefix:"✘ Huts egin duzu. Hau zen: ", wrongGeneric:"✘ Huts egin duzu.", correctThumbLabel:"miniatura zuzena",
+      viewsInstruction:"Bi bideo hauetatik zeinek ditu ikustaldi gehiago?", viewsSuffix:" ikustaldi", consultingViews:"Ikustaldiak begiratzen…",
+      chronoInstruction:"Ordenatu bideo hauek zaharrenetik berrienera. Sakatu zuzena dela uste duzun ordenan.",
+      resetOrderBtn:"Ordena berrezarri", correctOrderMsg:"✔ Ordena zuzena.", wrongOrderMsg:"✘ Ordena ez zen zuzena (begiratu benetako datak).", realPrefix:"Benetakoa: ",
+      badgeThumb:"MINIATURA → IZENBURUA", badgeTitleThumb:"IZENBURUA → MINIATURA", badgeViews:"IKUSTALDI GEHIAGO", badgeChronological:"ORDENA KRONOLOGIKOA", badgeChannel:"ZEIN KANAL?", badgeDuration:"IRAUPENA",
+      statsTitle:"📊 Zure estatistikak", statsRoundsLabel:"Jokatutako txandak", statsAccuracyLabel:"Asmatze-tasa", statsBestStreakLabel:"Segidarik onena", statsResetBtn:"Estatistikak berrezarri", statsEmpty:"Oraindik ez duzu txandarik jokatu.", statsResetConfirm:"Ziur zaude gordetako estatistikak ezabatu nahi dituzula?",
+      settingsModalTitle:"⚙️ Ezarpenak", settingsLangLabel:"Hizkuntza",
+      rememberKeyLabel:"Gogoratu nire APIaren gakoa nabigatzaile honetan",
+      rememberKeyHint:"Gailu honetan bakarrik gordetzen da; ez da inora bidaltzen YouTuberen APIra izan ezik.",
+      statsBtnTitle:"Estatistikak", settingsBtnTitle:"Ezarpenak",
+      volumeLabel:"Soinu-efektuen bolumena",
+    },
+    fr: {
+      appTitle:"Devine la vidéo", lead:"Choisis une ou plusieurs chaînes YouTube et un mode de jeu.",
+      apiKeyLabel:"Clé de l'API YouTube (YouTube Data API v3)", apiKeyHintPre:"Elle se crée gratuitement sur", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(active "YouTube Data API v3" et génère une clé).',
+      channelLabel:"Chaîne ou chaînes", channelPlaceholder:"@chaine1, @chaine2, @chaine3 (laisse vide pour une au hasard)",
+      channelHintPre:"Seul le @pseudo de la chaîne est accepté, séparez-en plusieurs par des virgules :", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Si tu le laisses vide, une chaîne populaire sera choisie au hasard.",
+      modeSelectLabel:"Mode de jeu", modeThumb:"🖼 Miniature → titre", modeTitleThumb:"🔤 Titre → miniature", modeViews:"👀 Laquelle a le plus de vues ?", modeChronological:"📅 Ordre chronologique", modeChannel:"📡 De quelle chaîne s'agit-il ?", modeDuration:"⏱ Durée de la vidéo",
+      channelModeHint:"Ce mode nécessite au moins 2 chaînes chargées (ou laisse vide pour que plusieurs soient choisies au hasard).",
+      cropLabel:"Comment afficher la miniature", cropCrop:"Recadrée", cropFull:"Complète",
+      filterLabel:"Effet sur la miniature", filterNormal:"Normal", filterPixel:"Pixelisée", filterGray:"En gris",
+      titleStyleLabel:"Comment afficher le titre", titleStyleFull:"Complet", titleStyleTruncated:"Tronqué",
+      loadBtn:"Charger la chaîne et commencer",
+      footNote:"Les données des vidéos et miniatures proviennent de l'API publique de YouTube. Ce jeu n'est pas affilié à YouTube ni à Google.",
+      roundLabel:"Manche", hitsLabel:"Bonnes réponses", streakLabel:"Série",
+      changeChannelBtn:"← Changer de chaîne", nextBtn:"Manche suivante →", loading:"Chargement…",
+      randomPrefix:"Choisi au hasard : ", loadingChannelsPrefix:"Chargement de ", readyStatus:"Prêt : {channels} ({count} vidéos au total).",
+      errNoApiKey:"Entre ta clé de l'API YouTube.", errNoChannel:"Entre au moins une chaîne (@pseudo).",
+      errChannelModeTwo:'Le mode "De quelle chaîne s\'agit-il ?" nécessite au moins 2 chaînes différentes. Ajoute-en d\'autres séparées par des virgules, ou laisse le champ vide.',
+      errChannelNotFound:'La chaîne "{handle}" est introuvable.', errChannelNotFound2:"Chaîne introuvable : {handle}",
+      errNotEnough:"Les chaînes indiquées n'ont pas assez de vidéos (4 minimum au total).", errGeneric:"Une erreur est survenue.",
+      stageChallenge:"Défi", stageThisIsTitle:"Voici le titre",
+      correctMsg:"✔ Correct.", wrongPrefix:"✘ Raté. C'était : ", wrongGeneric:"✘ Raté.", correctThumbLabel:"la bonne miniature",
+      viewsInstruction:"Laquelle de ces deux vidéos a le plus de vues ?", viewsSuffix:" vues", consultingViews:"Vérification des vues…",
+      chronoInstruction:"Classe ces vidéos de la plus ancienne à la plus récente. Clique dans l'ordre que tu penses correct.",
+      resetOrderBtn:"Réinitialiser l'ordre", correctOrderMsg:"✔ Ordre correct.", wrongOrderMsg:"✘ L'ordre n'était pas correct (voir les dates réelles).", realPrefix:"Réel : ",
+      badgeThumb:"MINIATURE → TITRE", badgeTitleThumb:"TITRE → MINIATURE", badgeViews:"PLUS DE VUES", badgeChronological:"ORDRE CHRONOLOGIQUE", badgeChannel:"QUELLE CHAÎNE ?", badgeDuration:"DURÉE",
+      statsTitle:"📊 Tes statistiques", statsRoundsLabel:"Manches jouées", statsAccuracyLabel:"Précision globale", statsBestStreakLabel:"Meilleure série", statsResetBtn:"Réinitialiser les statistiques", statsEmpty:"Tu n'as pas encore joué de manche.", statsResetConfirm:"Es-tu sûr de vouloir supprimer tes statistiques enregistrées ?",
+      settingsModalTitle:"⚙️ Paramètres", settingsLangLabel:"Langue",
+      rememberKeyLabel:"Se souvenir de ma clé API sur ce navigateur",
+      rememberKeyHint:"Elle est enregistrée uniquement sur cet appareil ; jamais envoyée ailleurs qu'à l'API de YouTube elle-même.",
+      statsBtnTitle:"Statistiques", settingsBtnTitle:"Paramètres",
+      volumeLabel:"Volume des effets sonores",
+    },
+    de: {
+      appTitle:"Errate das Video", lead:"Wähle einen oder mehrere YouTube-Kanäle und einen Spielmodus.",
+      apiKeyLabel:"YouTube-API-Schlüssel (YouTube Data API v3)", apiKeyHintPre:"Kostenlos erstellbar in der", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(aktiviere "YouTube Data API v3" und erstelle einen Schlüssel).',
+      channelLabel:"Kanal oder Kanäle", channelPlaceholder:"@kanal1, @kanal2, @kanal3 (leer lassen für einen zufälligen)",
+      channelHintPre:"Nur der @Handle des Kanals wird akzeptiert, mehrere mit Komma trennen:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Lässt du es leer, wird zufällig ein beliebter Kanal gewählt.",
+      modeSelectLabel:"Spielmodus", modeThumb:"🖼 Miniaturbild → Titel", modeTitleThumb:"🔤 Titel → Miniaturbild", modeViews:"👀 Welches hat mehr Aufrufe?", modeChronological:"📅 Chronologische Reihenfolge", modeChannel:"📡 Von welchem Kanal ist es?", modeDuration:"⏱ Videolänge",
+      channelModeHint:"Dieser Modus benötigt mindestens 2 geladene Kanäle (oder leer lassen, damit mehrere zufällig gewählt werden).",
+      cropLabel:"Wie das Miniaturbild angezeigt wird", cropCrop:"Zugeschnitten", cropFull:"Vollständig",
+      filterLabel:"Effekt auf das Miniaturbild", filterNormal:"Normal", filterPixel:"Pixelig", filterGray:"Graustufen",
+      titleStyleLabel:"Wie der Titel angezeigt wird", titleStyleFull:"Vollständig", titleStyleTruncated:"Gekürzt",
+      loadBtn:"Kanal laden und starten",
+      footNote:"Video- und Miniaturbilddaten stammen von der öffentlichen YouTube-API. Dieses Spiel ist nicht mit YouTube oder Google verbunden.",
+      roundLabel:"Runde", hitsLabel:"Treffer", streakLabel:"Serie",
+      changeChannelBtn:"← Kanal wechseln", nextBtn:"Nächste Runde →", loading:"Wird geladen…",
+      randomPrefix:"Zufällig gewählt: ", loadingChannelsPrefix:"Lade ", readyStatus:"Fertig: {channels} (insgesamt {count} Videos).",
+      errNoApiKey:"Gib deinen YouTube-API-Schlüssel ein.", errNoChannel:"Gib mindestens einen Kanal ein (@Handle).",
+      errChannelModeTwo:'Der Modus "Von welchem Kanal ist es?" benötigt mindestens 2 verschiedene Kanäle. Füge weitere durch Kommas getrennt hinzu oder lasse das Feld leer.',
+      errChannelNotFound:'Kanal "{handle}" wurde nicht gefunden.', errChannelNotFound2:"Kanal nicht gefunden: {handle}",
+      errNotEnough:"Die angegebenen Kanäle haben nicht genug Videos (mindestens 4 insgesamt).", errGeneric:"Ein Fehler ist aufgetreten.",
+      stageChallenge:"Aufgabe", stageThisIsTitle:"Das ist der Titel",
+      correctMsg:"✔ Richtig.", wrongPrefix:"✘ Falsch. Es war: ", wrongGeneric:"✘ Falsch.", correctThumbLabel:"das richtige Miniaturbild",
+      viewsInstruction:"Welches dieser beiden Videos hat mehr Aufrufe?", viewsSuffix:" Aufrufe", consultingViews:"Aufrufe werden geprüft…",
+      chronoInstruction:"Ordne diese Videos vom ältesten zum neuesten. Klicke in der Reihenfolge, die du für richtig hältst.",
+      resetOrderBtn:"Reihenfolge zurücksetzen", correctOrderMsg:"✔ Reihenfolge richtig.", wrongOrderMsg:"✘ Die Reihenfolge war nicht richtig (siehe die echten Daten).", realPrefix:"Tatsächlich: ",
+      badgeThumb:"MINIATURBILD → TITEL", badgeTitleThumb:"TITEL → MINIATURBILD", badgeViews:"MEHR AUFRUFE", badgeChronological:"CHRONOLOGISCHE REIHENFOLGE", badgeChannel:"WELCHER KANAL?", badgeDuration:"DAUER",
+      statsTitle:"📊 Deine Statistiken", statsRoundsLabel:"Gespielte Runden", statsAccuracyLabel:"Gesamtquote", statsBestStreakLabel:"Beste Serie", statsResetBtn:"Statistiken zurücksetzen", statsEmpty:"Du hast noch keine Runde gespielt.", statsResetConfirm:"Möchtest du deine gespeicherten Statistiken wirklich löschen?",
+      settingsModalTitle:"⚙️ Einstellungen", settingsLangLabel:"Sprache",
+      rememberKeyLabel:"Meinen API-Schlüssel in diesem Browser merken",
+      rememberKeyHint:"Wird nur auf diesem Gerät gespeichert; wird nirgendwohin gesendet außer an die YouTube-API selbst.",
+      statsBtnTitle:"Statistiken", settingsBtnTitle:"Einstellungen",
+      volumeLabel:"Lautstärke der Soundeffekte",
+    },
+    it: {
+      appTitle:"Indovina il video", lead:"Scegli uno o più canali YouTube e una modalità di gioco.",
+      apiKeyLabel:"Chiave API di YouTube (YouTube Data API v3)", apiKeyHintPre:"Si crea gratis su", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(attiva "YouTube Data API v3" e genera una chiave).',
+      channelLabel:"Canale o canali", channelPlaceholder:"@canale1, @canale2, @canale3 (lascia vuoto per uno casuale)",
+      channelHintPre:"È ammesso solo l'@handle del canale, separandone più con virgole:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Se lo lasci vuoto, verrà scelto a caso un canale popolare.",
+      modeSelectLabel:"Modalità di gioco", modeThumb:"🖼 Miniatura → titolo", modeTitleThumb:"🔤 Titolo → miniatura", modeViews:"👀 Quale ha più visualizzazioni?", modeChronological:"📅 Ordine cronologico", modeChannel:"📡 Di quale canale è?", modeDuration:"⏱ Durata del video",
+      channelModeHint:"Questa modalità richiede almeno 2 canali caricati (oppure lascia vuoto per sceglierne alcuni a caso).",
+      cropLabel:"Come mostrare la miniatura", cropCrop:"Ritagliata", cropFull:"Completa",
+      filterLabel:"Effetto sulla miniatura", filterNormal:"Normale", filterPixel:"Pixelata", filterGray:"In grigio",
+      titleStyleLabel:"Come mostrare il titolo", titleStyleFull:"Completo", titleStyleTruncated:"Troncato",
+      loadBtn:"Carica canale e inizia",
+      footNote:"I dati di video e miniature provengono dall'API pubblica di YouTube. Questo gioco non è affiliato a YouTube né a Google.",
+      roundLabel:"Round", hitsLabel:"Risposte esatte", streakLabel:"Serie",
+      changeChannelBtn:"← Cambia canale", nextBtn:"Round successivo →", loading:"Caricamento…",
+      randomPrefix:"Scelto a caso: ", loadingChannelsPrefix:"Caricamento ", readyStatus:"Pronto: {channels} ({count} video in totale).",
+      errNoApiKey:"Inserisci la tua chiave API di YouTube.", errNoChannel:"Inserisci almeno un canale (@handle).",
+      errChannelModeTwo:'La modalità "Di quale canale è?" richiede almeno 2 canali diversi. Aggiungine altri separati da virgole, oppure lascia il campo vuoto.',
+      errChannelNotFound:'Canale "{handle}" non trovato.', errChannelNotFound2:"Canale non trovato: {handle}",
+      errNotEnough:"I canali indicati non hanno abbastanza video (minimo 4 in totale).", errGeneric:"Si è verificato un errore.",
+      stageChallenge:"Sfida", stageThisIsTitle:"Questo è il titolo",
+      correctMsg:"✔ Corretto.", wrongPrefix:"✘ Sbagliato. Era: ", wrongGeneric:"✘ Sbagliato.", correctThumbLabel:"la miniatura corretta",
+      viewsInstruction:"Quale di questi due video ha più visualizzazioni?", viewsSuffix:" visualizzazioni", consultingViews:"Controllo visualizzazioni…",
+      chronoInstruction:"Ordina questi video dal più vecchio al più recente. Clicca nell'ordine che ritieni corretto.",
+      resetOrderBtn:"Reimposta ordine", correctOrderMsg:"✔ Ordine corretto.", wrongOrderMsg:"✘ L'ordine non era corretto (guarda le date reali).", realPrefix:"Reale: ",
+      badgeThumb:"MINIATURA → TITOLO", badgeTitleThumb:"TITOLO → MINIATURA", badgeViews:"PIÙ VISUALIZZAZIONI", badgeChronological:"ORDINE CRONOLOGICO", badgeChannel:"QUALE CANALE?", badgeDuration:"DURATA",
+      statsTitle:"📊 Le tue statistiche", statsRoundsLabel:"Round giocati", statsAccuracyLabel:"Precisione complessiva", statsBestStreakLabel:"Miglior serie", statsResetBtn:"Reimposta statistiche", statsEmpty:"Non hai ancora giocato nessun round.", statsResetConfirm:"Sei sicuro di voler eliminare le statistiche salvate?",
+      settingsModalTitle:"⚙️ Impostazioni", settingsLangLabel:"Lingua",
+      rememberKeyLabel:"Ricorda la mia chiave API su questo browser",
+      rememberKeyHint:"Viene salvata solo su questo dispositivo; non viene mai inviata altrove se non alla stessa API di YouTube.",
+      statsBtnTitle:"Statistiche", settingsBtnTitle:"Impostazioni",
+      volumeLabel:"Volume degli effetti sonori",
+    },
+    pt: {
+      appTitle:"Adivinha o vídeo", lead:"Escolhe um ou vários canais do YouTube e um modo de jogo.",
+      apiKeyLabel:"Chave da API do YouTube (YouTube Data API v3)", apiKeyHintPre:"Cria-se gratuitamente em", apiKeyHintLinkText:"Google Cloud Console", apiKeyHintPost:'(ativa "YouTube Data API v3" e gera uma chave).',
+      channelLabel:"Canal ou canais", channelPlaceholder:"@canal1, @canal2, @canal3 (deixa em branco para um aleatório)",
+      channelHintPre:"Só é aceite o @utilizador do canal, separando vários com vírgulas:", channelHintExample:"@midudev, @elrubiusOMG", channelHintPost:"Se deixares em branco, será escolhido um canal popular ao acaso.",
+      modeSelectLabel:"Modo de jogo", modeThumb:"🖼 Miniatura → título", modeTitleThumb:"🔤 Título → miniatura", modeViews:"👀 Qual tem mais visualizações?", modeChronological:"📅 Ordem cronológica", modeChannel:"📡 De que canal é?", modeDuration:"⏱ Duração do vídeo",
+      channelModeHint:"Este modo precisa de pelo menos 2 canais carregados (ou deixa em branco para escolher vários ao acaso).",
+      cropLabel:"Como mostrar a miniatura", cropCrop:"Recortada", cropFull:"Completa",
+      filterLabel:"Efeito na miniatura", filterNormal:"Normal", filterPixel:"Pixelizada", filterGray:"A preto e branco",
+      titleStyleLabel:"Como mostrar o título", titleStyleFull:"Completo", titleStyleTruncated:"Recortado",
+      loadBtn:"Carregar canal e começar",
+      footNote:"Os dados de vídeos e miniaturas vêm da API pública do YouTube. Este jogo não é afiliado ao YouTube nem à Google.",
+      roundLabel:"Ronda", hitsLabel:"Acertos", streakLabel:"Sequência",
+      changeChannelBtn:"← Mudar de canal", nextBtn:"Ronda seguinte →", loading:"A carregar…",
+      randomPrefix:"Escolhido ao acaso: ", loadingChannelsPrefix:"A carregar ", readyStatus:"Pronto: {channels} ({count} vídeos no total).",
+      errNoApiKey:"Introduz a tua chave da API do YouTube.", errNoChannel:"Introduz pelo menos um canal (@utilizador).",
+      errChannelModeTwo:'O modo "De que canal é?" precisa de pelo menos 2 canais diferentes. Adiciona mais separados por vírgulas, ou deixa o campo em branco.',
+      errChannelNotFound:'Não foi encontrado o canal "{handle}".', errChannelNotFound2:"Canal não encontrado: {handle}",
+      errNotEnough:"Os canais indicados não têm vídeos suficientes (mínimo 4 no total).", errGeneric:"Ocorreu um erro.",
+      stageChallenge:"Desafio", stageThisIsTitle:"Este é o título",
+      correctMsg:"✔ Correto.", wrongPrefix:"✘ Erraste. Era: ", wrongGeneric:"✘ Erraste.", correctThumbLabel:"a miniatura correta",
+      viewsInstruction:"Qual destes dois vídeos tem mais visualizações?", viewsSuffix:" visualizações", consultingViews:"A verificar visualizações…",
+      chronoInstruction:"Ordena estes vídeos do mais antigo ao mais recente. Clica na ordem que achas correta.",
+      resetOrderBtn:"Reiniciar ordem", correctOrderMsg:"✔ Ordem correta.", wrongOrderMsg:"✘ A ordem não estava correta (vê as datas reais).", realPrefix:"Real: ",
+      badgeThumb:"MINIATURA → TÍTULO", badgeTitleThumb:"TÍTULO → MINIATURA", badgeViews:"MAIS VISUALIZAÇÕES", badgeChronological:"ORDEM CRONOLÓGICA", badgeChannel:"QUE CANAL?", badgeDuration:"DURAÇÃO",
+      statsTitle:"📊 As tuas estatísticas", statsRoundsLabel:"Rondas jogadas", statsAccuracyLabel:"Precisão global", statsBestStreakLabel:"Melhor sequência", statsResetBtn:"Repor estatísticas", statsEmpty:"Ainda não jogaste nenhuma ronda.", statsResetConfirm:"Tens a certeza de que queres apagar as tuas estatísticas guardadas?",
+      settingsModalTitle:"⚙️ Definições", settingsLangLabel:"Idioma",
+      rememberKeyLabel:"Lembrar a minha chave da API neste navegador",
+      rememberKeyHint:"É guardada apenas neste dispositivo; nunca é enviada para lado nenhum além da própria API do YouTube.",
+      statsBtnTitle:"Estatísticas", settingsBtnTitle:"Definições",
+      volumeLabel:"Volume dos efeitos sonoros",
+    }
+  };
+
+  const MODE_OPTION_KEYS = {thumb:'modeThumb', titleThumb:'modeTitleThumb', views:'modeViews', chronological:'modeChronological', channel:'modeChannel', duration:'modeDuration'};
+  const CROP_OPTION_KEYS = {crop:'cropCrop', full:'cropFull'};
+  const FILTER_OPTION_KEYS = {normal:'filterNormal', pixel:'filterPixel', gray:'filterGray'};
+  const TITLESTYLE_OPTION_KEYS = {full:'titleStyleFull', truncated:'titleStyleTruncated'};
+  const BADGE_KEYS = {thumb:'badgeThumb', titleThumb:'badgeTitleThumb', views:'badgeViews', chronological:'badgeChronological', channel:'badgeChannel', duration:'badgeDuration'};
+
+  let currentLang = 'es';
+  function t(key, vars){
+    let str = (I18N[currentLang] && I18N[currentLang][key]) || I18N.es[key] || key;
+    if (vars){ Object.entries(vars).forEach(([k,v]) => { str = str.replace('{'+k+'}', v); }); }
+    return str;
+  }
+  function getModeBadge(m){ return t(BADGE_KEYS[m] || ''); }
+
+  function detectBrowserLang(){
+    const supported = Object.keys(I18N);
+    const cands = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || 'es'];
+    for (const raw of cands){
+      if (!raw) continue;
+      const code = raw.toLowerCase().split('-')[0];
+      if (supported.includes(code)) return code;
+    }
+    return 'es';
+  }
+
+  function translateStaticUI(){
+    $('pageTitle').textContent = t('appTitle');
+    $('pageLead').textContent = t('lead');
+    $('apiKeyLabelText').textContent = t('apiKeyLabel');
+    $('apiKeyHint').innerHTML = t('apiKeyHintPre') + ' <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">' + t('apiKeyHintLinkText') + '</a> ' + t('apiKeyHintPost');
+    $('channelLabelText').textContent = t('channelLabel');
+    $('channel').placeholder = t('channelPlaceholder');
+    $('channelHint').innerHTML = t('channelHintPre') + ' <code>' + t('channelHintExample') + '</code>. ' + t('channelHintPost');
+    $('modeSelectLabelText').textContent = t('modeSelectLabel');
+    [...$('modeSelect').options].forEach(opt => { opt.textContent = t(MODE_OPTION_KEYS[opt.value]); });
+    $('channelModeHint').textContent = t('channelModeHint');
+    $('cropLabelText').textContent = t('cropLabel');
+    [...$('cropMode').options].forEach(opt => { opt.textContent = t(CROP_OPTION_KEYS[opt.value]); });
+    $('filterLabelText').textContent = t('filterLabel');
+    [...$('filterMode').options].forEach(opt => { opt.textContent = t(FILTER_OPTION_KEYS[opt.value]); });
+    $('titleStyleLabelText').textContent = t('titleStyleLabel');
+    [...$('titleStyle').options].forEach(opt => { opt.textContent = t(TITLESTYLE_OPTION_KEYS[opt.value]); });
+    $('loadBtn').textContent = t('loadBtn');
+    $('footNote').textContent = t('footNote');
+    $('lblRound').textContent = t('roundLabel');
+    $('lblHits').textContent = t('hitsLabel');
+    $('lblStreak').textContent = t('streakLabel');
+    $('changeChannelBtn').textContent = t('changeChannelBtn');
+    $('nextBtn').textContent = t('nextBtn');
+    $('statsToggleBtn').title = t('statsBtnTitle');
+    $('settingsToggleBtn').title = t('settingsBtnTitle');
+    $('settingsModalTitle').textContent = t('settingsModalTitle');
+    $('settingsLangLabel').textContent = t('settingsLangLabel');
+    $('volumeLabel').textContent = t('volumeLabel');
+    $('rememberKeyLabel').textContent = t('rememberKeyLabel');
+    $('rememberKeyHint').textContent = t('rememberKeyHint');
+    $('statsModalTitle').textContent = t('statsTitle');
+    $('statsResetBtn').textContent = t('statsResetBtn');
+    renderStatsPanel();
+    if (pool.length && $('gameScreen').style.display !== 'none'){
+      $('modeLabel').textContent = getModeBadge(mode);
+    }
+  }
+
+  function applyLanguage(lang){
+    currentLang = I18N[lang] ? lang : 'es';
+    $('langSelect').value = currentLang;
+    translateStaticUI();
+  }
+  $('langSelect').addEventListener('change', (e) => applyLanguage(e.target.value));
+  // ================= /i18n =================
+
+  // ================= modals =================
+  function openModal(id){ $(id).classList.add('open'); }
+  function closeModal(id){ $(id).classList.remove('open'); }
+  $('statsToggleBtn').addEventListener('click', () => { SoundManager.tick(); renderStatsPanel(); openModal('statsModal'); });
+  $('settingsToggleBtn').addEventListener('click', () => { SoundManager.tick(); openModal('settingsModal'); });
+  $('statsCloseBtn').addEventListener('click', () => { SoundManager.tick(); closeModal('statsModal'); });
+  $('settingsCloseBtn').addEventListener('click', () => { SoundManager.tick(); closeModal('settingsModal'); });
+  [$('statsModal'), $('settingsModal')].forEach(overlay => {
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('open'); });
+  });
+  // ================= /modals =================
+
+  // ================= sound effects =================
+  const VOLUME_KEY = 'senaltv_volume_v1';
+  function loadVolume(){
+    try{
+      const v = localStorage.getItem(VOLUME_KEY);
+      return v !== null ? Math.max(0, Math.min(100, parseInt(v,10))) : 70;
+    }catch(e){ return 70; }
+  }
+  function saveVolume(v){ try{ localStorage.setItem(VOLUME_KEY, String(v)); }catch(e){} }
+
+  const SoundManager = (function(){
+    let ctx = null;
+    function getCtx(){
+      if (!ctx){
+        try{ ctx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ return null; }
+      }
+      if (ctx && ctx.state === 'suspended'){ ctx.resume().catch(() => {}); }
+      return ctx;
+    }
+    function tone(freq, startOffset, duration, type, peakGain){
+      const vol = loadVolume() / 100;
+      if (vol <= 0) return;
+      const c = getCtx();
+      if (!c) return;
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.value = freq;
+      const now = c.currentTime + startOffset;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(peakGain * vol, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    }
+    return {
+      correct(){ tone(523.25, 0, 0.14, 'sine', 0.28); tone(783.99, 0.10, 0.22, 'sine', 0.26); },
+      wrong(){ tone(196, 0, 0.30, 'sawtooth', 0.20); },
+      tick(){ tone(880, 0, 0.06, 'square', 0.12); }
+    };
+  })();
+
+  function updateVolumeIcon(v){ $('volumeIcon').textContent = v == 0 ? '🔇' : (v < 50 ? '🔉' : '🔊'); }
+  (function initVolume(){
+    const v = loadVolume();
+    $('volumeRange').value = v;
+    $('volumeValue').textContent = v + '%';
+    updateVolumeIcon(v);
+  })();
+  $('volumeRange').addEventListener('input', (e) => {
+    const v = parseInt(e.target.value, 10);
+    saveVolume(v);
+    $('volumeValue').textContent = v + '%';
+    updateVolumeIcon(v);
+  });
+  $('volumeRange').addEventListener('change', () => SoundManager.tick());
+  // ================= /sound effects =================
+
+  // ================= remember API key (optional, off by default) =================
+  const REMEMBER_KEY = 'senaltv_apikey_v1';
+  (function initRememberKey(){
+    try{
+      const saved = localStorage.getItem(REMEMBER_KEY);
+      if (saved){
+        $('apiKey').value = saved;
+        $('rememberKeyToggle').checked = true;
+      }
+    }catch(e){}
+  })();
+  $('rememberKeyToggle').addEventListener('change', (e) => {
+    try{
+      if (e.target.checked){ localStorage.setItem(REMEMBER_KEY, $('apiKey').value.trim()); }
+      else{ localStorage.removeItem(REMEMBER_KEY); }
+    }catch(err){}
+  });
+  $('apiKey').addEventListener('input', () => {
+    if ($('rememberKeyToggle').checked){
+      try{ localStorage.setItem(REMEMBER_KEY, $('apiKey').value.trim()); }catch(e){}
+    }
+  });
+  // ================= /remember API key =================
+
+  // ================= stats (persisted locally in this browser) =================
+  const STATS_KEY = 'senaltv_stats_v1';
+  function defaultStats(){ return { rounds:0, hits:0, bestStreak:0 }; }
+  function loadStats(){
+    try{
+      const raw = localStorage.getItem(STATS_KEY);
+      if (!raw) return defaultStats();
+      const parsed = JSON.parse(raw);
+      return { rounds: parsed.rounds||0, hits: parsed.hits||0, bestStreak: parsed.bestStreak||0 };
+    }catch(e){ return defaultStats(); }
+  }
+  function saveStats(s){ try{ localStorage.setItem(STATS_KEY, JSON.stringify(s)); }catch(e){} }
+  function recordStat(isCorrect){
+    const s = loadStats();
+    s.rounds++;
+    if (isCorrect) s.hits++;
+    const cs = streakCount();
+    if (cs > s.bestStreak) s.bestStreak = cs;
+    saveStats(s);
+    renderStatsPanel();
+  }
+  function renderStatsPanel(){
+    const body = $('statsBody');
+    if (!body) return;
+    const s = loadStats();
+    if (!s.rounds){ body.textContent = t('statsEmpty'); return; }
+    const acc = Math.round((s.hits / s.rounds) * 100);
+    body.innerHTML =
+      '<div>' + t('statsRoundsLabel') + ': <b style="color:var(--text)">' + s.rounds + '</b></div>' +
+      '<div>' + t('statsAccuracyLabel') + ': <b style="color:var(--text)">' + acc + '%</b></div>' +
+      '<div>' + t('statsBestStreakLabel') + ': <b style="color:var(--text)">' + s.bestStreak + '</b></div>';
+  }
+  $('statsResetBtn').addEventListener('click', () => {
+    if (confirm(t('statsResetConfirm'))){
+      saveStats(defaultStats());
+      renderStatsPanel();
+    }
+  });
+  // ================= /stats =================
+
+  const CURATED_CHANNELS = [
+    '@MrBeast','@PewDiePie','@tseries','@SETIndia','@WWE','@justinbieber',
+    '@NASA','@TED','@Vsauce','@Kurzgesagt','@LinusTechTips','@MKBHD','@Veritasium',
+    '@nationalgeographic','@elrubiusOMG','@AuronPlay','@ibaillanos','@TheGrefg',
+    '@LuzuGames','@DjMaRiiO','@midudev','@germangarmendia','@HolaSoyGerman','@Squeezie'
+  ];
+
+  let mode = 'thumb';
+  let cropMode = 'crop';
+  let filterMode = 'normal';
+  let titleStyle = 'full';
+  let apiKey = '';
+  let channelTitles = [];
+  let pool = [];
+  let round = 0, hits = 0;
+  let current = null;
+  let answered = false;
+  let streakArr = [];
+
+  // ---------- setup field wiring ----------
+  function updateModeFieldsVisibility(){
+    $('cropField').style.display = (mode === 'thumb') ? 'block' : 'none';
+    $('filterField').style.display = (mode === 'thumb') ? 'block' : 'none';
+    $('titleStyleField').style.display = (mode === 'titleThumb') ? 'block' : 'none';
+    $('channelModeHint').style.display = (mode === 'channel') ? 'block' : 'none';
+  }
+  $('modeSelect').addEventListener('change', (e) => { mode = e.target.value; updateModeFieldsVisibility(); });
+  $('cropMode').addEventListener('change', (e) => { cropMode = e.target.value; });
+  $('filterMode').addEventListener('change', (e) => { filterMode = e.target.value; });
+  $('titleStyle').addEventListener('change', (e) => { titleStyle = e.target.value; });
+  updateModeFieldsVisibility();
+
+  function setStatus(el, msg, cls){ el.textContent = msg || ''; el.className = 'status' + (cls ? ' '+cls : ''); }
+  function escapeHtml(str){ const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+  function streakCount(){ let s=0; for (let i=streakArr.length-1;i>=0;i--){ if (streakArr[i]) s++; else break; } return s; }
+
+  function shuffle(arr){ return [...arr].sort(() => Math.random()-0.5); }
+  function pickRoundVideos(n){ return shuffle(pool).slice(0, n); }
+
+  function parseHandles(raw){
+    return raw.split(',').map(s => s.trim()).filter(Boolean).map(s => s.startsWith('@') ? s : '@' + s);
+  }
+  function pickRandomChannels(n){ return shuffle(CURATED_CHANNELS).slice(0, n); }
+
+  function parseISODuration(iso){
+    const m = (iso||'').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+    if (!m) return 0;
+    return (parseInt(m[1]||0)*3600) + (parseInt(m[2]||0)*60) + parseInt(m[3]||0);
+  }
+  function formatDuration(total){
+    total = Math.round(total || 0);
+    const h = Math.floor(total/3600), m = Math.floor((total%3600)/60), s = total%60;
+    const mm = h>0 ? String(m).padStart(2,'0') : String(m);
+    const ss = String(s).padStart(2,'0');
+    return h>0 ? `${h}:${mm}:${ss}` : `${m}:${ss}`;
+  }
+  function truncateTitle(t){
+    const words = t.split(/\s+/);
+    if (words.length <= 4) return t;
+    return words.slice(0,4).join(' ') + '…';
+  }
+  function stripChannelFromTitle(title, channel){
+    if (!channel) return title;
+    const esc = channel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    let out = title.replace(new RegExp(esc, 'ig'), '');
+    out = out.replace(/^[\s\-|·:•]+|[\s\-|·:•]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+    return out || title;
+  }
+
+  function pixelateToDataUrl(imgUrl, pixelSize){
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try{
+          const w = img.naturalWidth || 480, h = img.naturalHeight || 360;
+          const smallW = Math.max(6, Math.round(w/pixelSize)), smallH = Math.max(4, Math.round(h/pixelSize));
+          const c1 = document.createElement('canvas'); c1.width=smallW; c1.height=smallH;
+          c1.getContext('2d').drawImage(img,0,0,smallW,smallH);
+          const c2 = document.createElement('canvas'); c2.width=w; c2.height=h;
+          const ctx2 = c2.getContext('2d'); ctx2.imageSmoothingEnabled = false;
+          ctx2.drawImage(c1,0,0,smallW,smallH,0,0,w,h);
+          resolve(c2.toDataURL());
+        }catch(e){ resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = imgUrl;
+    });
+  }
+
+  // ---------- YouTube API ----------
+  async function ytFetch(path, params){
+    const url = new URL('https://www.googleapis.com/youtube/v3/' + path);
+    params.key = apiKey;
+    Object.entries(params).forEach(([k,v]) => { if (v===undefined||v===null||v==='') return; url.searchParams.set(k,v); });
+    const res = await fetch(url.toString());
+    const data = await res.json();
+    if (!res.ok){ throw new Error((data && data.error && data.error.message) || t('errGeneric')); }
+    return data;
+  }
+
+  async function resolveChannelId(handle){
+    try{
+      const data = await ytFetch('channels', {part:'id,snippet', forHandle: handle});
+      if (data.items && data.items.length) return data.items[0].id;
+    }catch(e){}
+    const data = await ytFetch('search', {part:'snippet', q: handle.replace(/^@/,''), type:'channel', maxResults:1});
+    if (data.items && data.items.length) return data.items[0].snippet.channelId || data.items[0].id.channelId;
+    throw new Error(t('errChannelNotFound', {handle}));
+  }
+
+  async function loadOneChannel(handle){
+    const channelId = await resolveChannelId(handle);
+    const chData = await ytFetch('channels', {part:'snippet,contentDetails', id: channelId});
+    if (!chData.items || !chData.items.length) throw new Error(t('errChannelNotFound2', {handle}));
+    const title = chData.items[0].snippet.title;
+    const uploadsId = chData.items[0].contentDetails.relatedPlaylists.uploads;
+
+    let videos = [], pageToken = '', pages = 0;
+    do{
+      const data = await ytFetch('playlistItems', {part:'snippet', playlistId: uploadsId, maxResults:50, pageToken});
+      (data.items||[]).forEach(it => {
+        const sn = it.snippet;
+        if (!sn || !sn.resourceId || !sn.resourceId.videoId) return;
+        if (sn.title === 'Private video' || sn.title === 'Deleted video') return;
+        const thumbs = sn.thumbnails || {};
+        const thumb = (thumbs.high || thumbs.medium || thumbs.default || {}).url;
+        if (!thumb) return;
+        videos.push({ id: sn.resourceId.videoId, title: sn.title, thumb, channel: title, publishedAt: sn.publishedAt });
+      });
+      pageToken = data.nextPageToken || '';
+      pages++;
+    } while (pageToken && pages < 2);
+
+    return { title, videos };
+  }
+
+  async function loadAllChannels(handles){
+    channelTitles = []; pool = [];
+    for (const h of handles){
+      const { title, videos } = await loadOneChannel(h);
+      channelTitles.push(title);
+      pool = pool.concat(videos);
+    }
+    if (pool.length < 4) throw new Error(t('errNotEnough'));
+  }
+
+  async function fetchVideosDetails(ids, parts){
+    if (!ids.length) return {};
+    const data = await ytFetch('videos', {part: parts, id: ids.join(',')});
+    const map = {};
+    (data.items||[]).forEach(it => { map[it.id] = it; });
+    return map;
+  }
+
+  // ---------- setup flow ----------
+  $('loadBtn').addEventListener('click', async () => {
+    SoundManager.tick();
+    apiKey = $('apiKey').value.trim();
+    const raw = $('channel').value.trim();
+    const statusEl = $('setupStatus');
+
+    if (!apiKey){ setStatus(statusEl, t('errNoApiKey'), 'err'); return; }
+
+    let handles;
+    let usedRandom = false;
+    if (!raw){
+      usedRandom = true;
+      handles = pickRandomChannels(mode === 'channel' ? (2 + Math.floor(Math.random()*2)) : 1);
+    } else {
+      handles = parseHandles(raw);
+    }
+    if (!handles.length){ setStatus(statusEl, t('errNoChannel'), 'err'); return; }
+
+    cropMode = $('cropMode').value;
+    filterMode = $('filterMode').value;
+    titleStyle = $('titleStyle').value;
+
+    $('loadBtn').disabled = true;
+    setStatus(statusEl, (usedRandom ? t('randomPrefix') : t('loadingChannelsPrefix')) + handles.join(', ') + '…');
+    try{
+      await loadAllChannels(handles);
+      if (mode === 'channel' && new Set(channelTitles).size < 2){
+        setStatus(statusEl, t('errChannelModeTwo'), 'err');
+        $('loadBtn').disabled = false;
+        return;
+      }
+      setStatus(statusEl, t('readyStatus', {channels: channelTitles.join(', '), count: pool.length}), 'ok');
+      startGame();
+    }catch(e){
+      setStatus(statusEl, e.message || t('errGeneric'), 'err');
+    }finally{
+      $('loadBtn').disabled = false;
+    }
+  });
+
+  $('changeChannelBtn').addEventListener('click', () => {
+    SoundManager.tick();
+    $('gameScreen').style.display = 'none';
+    $('setupScreen').style.display = 'block';
+    round = 0; hits = 0; pool = []; streakArr = [];
+  });
+
+  // ---------- game flow ----------
+  function startGame(){
+    $('setupScreen').style.display = 'none';
+    $('gameScreen').style.display = 'block';
+    $('chanNum').textContent = channelTitles.join(' · ');
+    $('modeLabel').textContent = getModeBadge(mode);
+    round = 0; hits = 0; streakArr = [];
+    nextRound();
+  }
+
+  $('nextBtn').addEventListener('click', () => { SoundManager.tick(); nextRound(); });
+
+  function resetRoundUI(){
+    answered = false;
+    round++;
+    $('roundNum').textContent = round;
+    $('totalR').textContent = round - 1;
+    $('hits').textContent = hits;
+    $('streak').textContent = streakCount();
+    $('nextBtn').style.display = 'none';
+    setStatus($('gameStatus'), '');
+    $('extraControls').innerHTML = '';
+    $('stageCaption').style.display = 'none';
+    $('stageCaption').textContent = '';
+    $('stage').classList.remove('auto-size');
+    $('stage').innerHTML = '<div class="placeholder">' + t('loading') + '</div>';
+    $('options').innerHTML = '';
+  }
+
+  function nextRound(){
+    resetRoundUI();
+    switch(mode){
+      case 'thumb': prepareRoundThumb(); break;
+      case 'titleThumb': prepareRoundTitleThumb(); break;
+      case 'views': prepareRoundViews(); break;
+      case 'chronological': prepareRoundChronological(); break;
+      case 'channel': prepareRoundChannel(); break;
+      case 'duration': prepareRoundDuration(); break;
+    }
+  }
+
+  function finishRound(isCorrect, statusMsg){
+    answered = true;
+    streakArr.push(isCorrect);
+    if (isCorrect) hits++;
+    $('hits').textContent = hits;
+    $('totalR').textContent = round;
+    $('streak').textContent = streakCount();
+    setStatus($('gameStatus'), statusMsg, isCorrect ? 'ok' : 'err');
+    $('nextBtn').style.display = 'inline-block';
+    recordStat(isCorrect);
+  }
+
+  // shared single-select renderer: items[], correctIdx, buildButton(item)->button, correctLabelText
+  function renderSingleSelect(items, correctIdx, buildButton, correctLabelText){
+    const wrap = $('options');
+    wrap.innerHTML = '';
+    items.forEach((item, i) => {
+      const b = buildButton(item, i);
+      b.addEventListener('click', () => {
+        if (answered) return;
+        const isCorrect = i === correctIdx;
+        if (isCorrect) SoundManager.correct(); else SoundManager.wrong();
+        [...wrap.children].forEach((btn, idx) => {
+          btn.disabled = true;
+          if (idx === correctIdx) btn.classList.add('correct');
+          else if (idx === i) btn.classList.add('wrong');
+        });
+        finishRound(isCorrect, isCorrect ? t('correctMsg') : (t('wrongPrefix') + correctLabelText));
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  function setStageInstruction(text){
+    const stage = $('stage');
+    stage.classList.add('auto-size');
+    stage.innerHTML = '<div class="title-stage"><span class="eyebrow">' + t('stageChallenge') + '</span>' + escapeHtml(text) + '</div>';
+  }
+
+  function renderStageMedia(video, captionText){
+    const stage = $('stage');
+    stage.classList.remove('auto-size');
+    stage.innerHTML = '';
+    const full = document.createElement('div'); full.className = 'thumb-full';
+    const img = document.createElement('img'); img.src = video.thumb; full.appendChild(img);
+    stage.appendChild(full);
+    const cap = $('stageCaption');
+    cap.textContent = (captionText !== null && captionText !== undefined) ? captionText : video.title;
+    cap.style.display = 'block';
+  }
+
+  // ---------- mode: miniatura -> título ----------
+  async function prepareRoundThumb(){
+    const four = pickRoundVideos(4);
+    const correctIdx = Math.floor(Math.random()*4);
+    current = { list: four, correctIdx };
+    await renderStageThumb(four[correctIdx]);
+    renderSingleSelect(four, correctIdx, (v) => {
+      const b = document.createElement('button'); b.className = 'opt'; b.textContent = v.title; return b;
+    }, four[correctIdx].title);
+  }
+
+  async function renderStageThumb(correct){
+    const stage = $('stage');
+    stage.classList.remove('auto-size');
+    let srcUrl = correct.thumb;
+    if (filterMode === 'pixel'){
+      const px = await pixelateToDataUrl(correct.thumb, 16);
+      if (px) srcUrl = px;
+    }
+    stage.innerHTML = '';
+    let mediaEl;
+    if (cropMode === 'full'){
+      const full = document.createElement('div'); full.className = 'thumb-full';
+      const img = document.createElement('img'); img.src = srcUrl; full.appendChild(img);
+      stage.appendChild(full); mediaEl = img;
+    } else {
+      const wrap = document.createElement('div'); wrap.className = 'thumb-crop-wrap';
+      const inner = document.createElement('div'); inner.className = 'thumb-crop';
+      inner.style.backgroundImage = `url("${srcUrl}")`;
+      const ox = Math.floor(Math.random()*50)+10, oy = Math.floor(Math.random()*50)+10;
+      inner.style.backgroundPosition = `${ox}% ${oy}%`;
+      wrap.appendChild(inner); stage.appendChild(wrap); mediaEl = inner;
+    }
+    if (filterMode === 'gray'){ mediaEl.style.filter = 'grayscale(1)'; }
+  }
+
+  // ---------- mode: título -> miniatura ----------
+  function prepareRoundTitleThumb(){
+    const four = pickRoundVideos(4);
+    const correctIdx = Math.floor(Math.random()*4);
+    current = { list: four, correctIdx };
+    const stage = $('stage');
+    stage.classList.add('auto-size');
+    const text = titleStyle === 'truncated' ? truncateTitle(four[correctIdx].title) : four[correctIdx].title;
+    stage.innerHTML = '<div class="title-stage"><span class="eyebrow">' + t('stageThisIsTitle') + '</span>' + escapeHtml(text) + '</div>';
+    renderSingleSelect(four, correctIdx, (v) => {
+      const b = document.createElement('button'); b.className = 'opt opt-thumb';
+      const img = document.createElement('img'); img.src = v.thumb; img.alt = '';
+      b.appendChild(img); return b;
+    }, t('correctThumbLabel'));
+  }
+
+  // ---------- mode: ¿cuál tiene más visitas? ----------
+  async function prepareRoundViews(){
+    const two = pickRoundVideos(2);
+    setStageInstruction(t('viewsInstruction'));
+    const wrap = $('options');
+    wrap.innerHTML = '<div class="status">' + t('consultingViews') + '</div>';
+    let map = {};
+    try{ map = await fetchVideosDetails(two.map(v=>v.id), 'statistics'); }catch(e){}
+    two.forEach(v => { const item = map[v.id]; v.views = (item && item.statistics && item.statistics.viewCount) ? parseInt(item.statistics.viewCount,10) : 0; });
+    current = { list: two };
+    wrap.innerHTML = '';
+    const buttons = two.map((v) => {
+      const b = document.createElement('button'); b.className = 'opt opt-card';
+      const img = document.createElement('img'); img.src = v.thumb; img.alt = '';
+      const t = document.createElement('div'); t.className = 'opt-card-title'; t.textContent = v.title;
+      b.appendChild(img); b.appendChild(t);
+      wrap.appendChild(b);
+      return b;
+    });
+    buttons.forEach((b, i) => {
+      b.addEventListener('click', () => {
+        if (answered) return;
+        const maxViews = Math.max(two[0].views, two[1].views);
+        const isCorrect = two[i].views === maxViews;
+        if (isCorrect) SoundManager.correct(); else SoundManager.wrong();
+        buttons.forEach((btn, idx) => {
+          btn.disabled = true;
+          const cap = document.createElement('div'); cap.className = 'opt-card-views';
+          cap.textContent = two[idx].views.toLocaleString(currentLang) + t('viewsSuffix');
+          btn.appendChild(cap);
+          if (two[idx].views === maxViews) btn.classList.add('correct');
+        });
+        if (!isCorrect) buttons[i].classList.add('wrong');
+        finishRound(isCorrect, isCorrect ? t('correctMsg') : t('wrongGeneric'));
+      });
+    });
+  }
+
+  // ---------- mode: orden cronológico ----------
+  function prepareRoundChronological(){
+    const four = pickRoundVideos(4);
+    setStageInstruction(t('chronoInstruction'));
+    const wrap = $('options');
+    wrap.innerHTML = '';
+    current = { list: four };
+    let selectedOrder = [];
+    const cards = four.map((v, i) => {
+      const b = document.createElement('button'); b.className = 'opt opt-card';
+      const badge = document.createElement('div'); badge.className = 'order-badge';
+      const img = document.createElement('img'); img.src = v.thumb; img.alt = '';
+      const t = document.createElement('div'); t.className = 'opt-card-title'; t.textContent = v.title;
+      b.appendChild(badge); b.appendChild(img); b.appendChild(t);
+      wrap.appendChild(b);
+      b.addEventListener('click', () => {
+        if (answered || selectedOrder.includes(i)) return;
+        SoundManager.tick();
+        selectedOrder.push(i);
+        badge.textContent = selectedOrder.length;
+        badge.style.display = 'flex';
+        b.classList.add('picked');
+        if (selectedOrder.length === 4) evaluate();
+      });
+      return b;
+    });
+
+    const resetBtn = document.createElement('button');
+    resetBtn.className = 'btn-ghost';
+    resetBtn.textContent = t('resetOrderBtn');
+    resetBtn.addEventListener('click', () => {
+      if (answered) return;
+      selectedOrder = [];
+      cards.forEach(c => { c.classList.remove('picked'); c.querySelector('.order-badge').style.display = 'none'; });
+    });
+    $('extraControls').appendChild(resetBtn);
+
+    function evaluate(){
+      const actualOrderIdx = four.map((v,i)=>({v,i})).sort((a,b) => new Date(a.v.publishedAt) - new Date(b.v.publishedAt)).map(x => x.i);
+      const isCorrect = selectedOrder.every((idx, pos) => idx === actualOrderIdx[pos]);
+      if (isCorrect) SoundManager.correct(); else SoundManager.wrong();
+      cards.forEach((c, i) => {
+        c.disabled = true;
+        const userPos = selectedOrder.indexOf(i);
+        const actualPos = actualOrderIdx.indexOf(i);
+        c.classList.add(userPos === actualPos ? 'correct' : 'wrong');
+        const dateNote = document.createElement('div'); dateNote.className = 'opt-card-date';
+        dateNote.textContent = t('realPrefix') + (actualPos+1) + 'º · ' + new Date(four[i].publishedAt).toLocaleDateString(currentLang);
+        c.appendChild(dateNote);
+      });
+      resetBtn.remove();
+      finishRound(isCorrect, isCorrect ? t('correctOrderMsg') : t('wrongOrderMsg'));
+    }
+  }
+
+  // ---------- mode: ¿de qué canal es? ----------
+  function prepareRoundChannel(){
+    const correct = pool[Math.floor(Math.random()*pool.length)];
+    const uniqueChannels = [...new Set(channelTitles)];
+    let optionChannels = [correct.channel];
+    const others = shuffle(uniqueChannels.filter(c => c !== correct.channel));
+    optionChannels = shuffle(optionChannels.concat(others.slice(0,3)));
+    const correctIdx = optionChannels.indexOf(correct.channel);
+    current = { correct, optionChannels, correctIdx };
+    const cleaned = stripChannelFromTitle(correct.title, correct.channel);
+    renderStageMedia(correct, cleaned);
+    renderSingleSelect(optionChannels, correctIdx, (name) => {
+      const b = document.createElement('button'); b.className = 'opt'; b.textContent = name; return b;
+    }, correct.channel);
+  }
+
+  // ---------- mode: duración del vídeo ----------
+  async function prepareRoundDuration(){
+    const four = pickRoundVideos(4);
+    let map = {};
+    try{ map = await fetchVideosDetails(four.map(v=>v.id), 'contentDetails'); }catch(e){}
+    four.forEach(v => { const item = map[v.id]; v.duration = item ? parseISODuration(item.contentDetails.duration) : 0; });
+    const correctIdx = Math.floor(Math.random()*4);
+    current = { list: four, correctIdx };
+    renderStageMedia(four[correctIdx], four[correctIdx].title);
+    renderSingleSelect(four, correctIdx, (v) => {
+      const b = document.createElement('button'); b.className = 'opt'; b.textContent = formatDuration(v.duration); return b;
+    }, formatDuration(four[correctIdx].duration));
+  }
+
+  // ---------- init language ----------
+  applyLanguage(detectBrowserLang());
+
+})();
+</script>
+</body>
+</html>
